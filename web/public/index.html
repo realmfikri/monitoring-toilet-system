@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Sensor Toilet</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <h1>Dashboard Sensor Toilet</h1>
+    <h3 id="espStatus" style="text-align: center; margin-bottom: 20px;">Status ESP32: Menghubungkan...</h3>
+    
+    <div class="top-row">
+        <div class="card" id="amonia-card">
+            <h2>Amonia</h2>
+            <p><strong>NH₃:</strong> <span id="amonia-ppm">N/A</span></p>
+            <p><strong>Skor Bau:</strong> <span id="amonia-score">N/A</span></p>
+            <p><strong>Interpretasi:</strong> <span id="amonia-status">N/A</span></p>
+        </div>
+        <div class="card" id="water-card">
+            <h2>Genangan Air</h2>
+            <p id="water-status">N/A</p>
+        </div>
+        <div class="card" id="tissue-card">
+            <h2>Tisu</h2>
+            <p id="tissue-status">N/A</p>
+        </div>
+        <div class="card" id="soap-card">
+            <h2>Sabun</h2>
+            <p><strong>Jarak:</strong> <span id="soap-distance">N/A</span></p>
+            <p id="soap-status">N/A</p>
+        </div>
+    </div>
+
+    <div class="table-container">
+        <h2>Tabel Data Historis</h2>
+        <button id="downloadButton">Unduh Data Lengkap</button>
+        <table id="historyTable">
+            <thead>
+                <tr>
+                    <th>Waktu</th>
+                    <th>Amonia (ppm)</th>
+                    <th>Skor Bau</th>
+                    <th>Genangan Air</th>
+                    <th>Ketersediaan Sabun</th>
+                    <th>Ketersediaan Tisu</th>
+                </tr>
+            </thead>
+            <tbody>
+                </tbody>
+        </table>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
