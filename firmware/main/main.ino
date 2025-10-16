@@ -2,6 +2,7 @@
 // Sertakan library utama
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
+#include <WiFiManager.h>          // Captive portal for WiFi provisioning
 #include <UniversalTelegramBot.h>
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
@@ -14,12 +15,15 @@
 #include "tissueSensor.h"
 
 // === WiFi & Telegram ===
-#define WIFI_SSID "RnD_Itekdung"
-#define WIFI_PASSWORD "vlsi.orbit.router25"
 #define BOT_TOKEN "8154762651:AAFNUc_t80yLk9ljtKiOe8lRkPYyzoH967s"
 
+const char* wifiSetupApName = "ToiletMonitor-Setup";
+const char* wifiSetupApPassword = "monitor123";  // Optional captive-portal password
+unsigned long lastReconnectAttempt = 0;
+const unsigned long reconnectInterval = 30000UL;  // 30 detik
+
 // === Server Web Lokal ===
-const char* serverURL = "http://192.168.8.16:3000/data";
+const char* serverURL = "http://172.20.10.4:3000/data";
 
 WiFiClientSecure secured_client;
 UniversalTelegramBot bot(BOT_TOKEN, secured_client);
@@ -47,6 +51,7 @@ String cekLantai();
 void kirimStatusKeBot(String chat_id, int lantai);
 void handleNewMessages(int numNewMessages);
 void kirimDataKeServer();
+void ensureWifiConnection();
 
 // Fungsi-fungsi sensor yang akan mengembalikan data JSON
 String getAmoniaDataJson();
@@ -65,22 +70,28 @@ void setup() {
   setupSoapSensor();
   setupTissueSensor();
 
-  Serial.print("Menghubungkan WiFi: ");
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-  secured_client.setCACert(TELEGRAM_CERTIFICATE_ROOT);
-  while (WiFi.status() != WL_CONNECTED) {
-    digitalWrite(ledPin, HIGH);
-    delay(500);
-    digitalWrite(ledPin, LOW);
-    delay(500);
-    Serial.print(".");
+  WiFi.mode(WIFI_STA);
+  WiFiManager wifiManager;
+  wifiManager.setTimeout(180);  // timeout konfigurasi 3 menit sebelum restart
+
+  Serial.println("Menyiapkan koneksi WiFi...");
+  if (!wifiManager.autoConnect(wifiSetupApName, wifiSetupApPassword)) {
+    Serial.println("❌ Gagal konek WiFi, restart untuk coba lagi");
+    delay(3000);
+    ESP.restart();
+    return;
   }
 
-  Serial.println("\n✅ Terhubung ke WiFi");
+  secured_client.setCACert(TELEGRAM_CERTIFICATE_ROOT);
+
+  Serial.println("✅ Terhubung ke WiFi");
+  Serial.print("SSID: ");
+  Serial.println(WiFi.SSID());
+  Serial.print("IP: ");
+  Serial.println(WiFi.localIP());
   digitalWrite(ledPin, HIGH);
   delay(1000);
   digitalWrite(ledPin, LOW);
-  Serial.println(WiFi.localIP());
 
   int newMsgs = bot.getUpdates(bot.last_message_received + 1);
   if (newMsgs > 0) {
@@ -92,6 +103,8 @@ void setup() {
 
 // === Loop ===
 void loop() {
+  ensureWifiConnection();
+
   int newMsgs = bot.getUpdates(bot.last_message_received + 1);
   if (newMsgs) {
     handleNewMessages(newMsgs);
@@ -113,6 +126,27 @@ void loop() {
 
   autoKalibrasiAmoniaSensor();
   delay(100);
+}
+
+void ensureWifiConnection() {
+  if (WiFi.status() == WL_CONNECTED) {
+    return;
+  }
+
+  unsigned long now = millis();
+  if (now - lastReconnectAttempt < reconnectInterval) {
+    return;
+  }
+
+  lastReconnectAttempt = now;
+  Serial.println("WiFi terputus, mencoba menyambung ulang...");
+  digitalWrite(ledPin, HIGH);
+  WiFi.reconnect();
+
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.println("WiFi tersambung kembali");
+    digitalWrite(ledPin, LOW);
+  }
 }
 
 void kirimDataKeServer() {

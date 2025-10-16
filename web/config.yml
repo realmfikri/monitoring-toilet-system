@@ -1,0 +1,6 @@
+tunnel: 35e8e111-c290-4d34-918d-d16dfefc8735  # Paste the Tunnel UUID here
+credentials-file: /home/fikri/.cloudflared/35e8e111-c290-4d34-918d-d16dfefc8735.json # On Linux/macOS. For Windows, check your %USERPROFILE%\.cloudflared directory
+ingress:
+  - hostname: tomon.muhamadfikri.com
+    service: http://172.20.10.4:3000
+  - service: http_status:404 # Catch-all rule
